@@ -1,0 +1,94 @@
+{
+  "projectType": "saas",
+  "projectName": "Stiletto",
+  "projectDescription": "Web utilities and tools for the game Last Oasis including crafting calculator, clan management, resource maps, and trading system",
+  "theme": "palm",
+  "primaryColor": "#D4A574",
+  "lightColor": "#E8D4B8",
+  "darkColor": "#8B6F47",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/crafting-calculator",
+              "features/resource-maps",
+              "features/clan-management",
+              "features/trading-system",
+              "features/diplomacy",
+              "features/auction-timers"
+            ]
+          },
+          {
+            "group": "Game Data",
+            "pages": [
+              "game-data/tech-tree",
+              "game-data/items-wiki",
+              "game-data/creatures",
+              "game-data/json-files"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/discord",
+              "integrations/api-reference"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Resources",
+        "groups": [
+          {
+            "group": "Community",
+            "pages": [
+              "resources/contributing",
+              "resources/environment-variables",
+              "resources/changelog"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Crafting Calculator - Calculate resources needed for crafting items",
+    "Resource Maps - Interactive maps with resource markers",
+    "Clan Management - Manage clan members and walkers",
+    "Trading System - Create and browse trade offers",
+    "Diplomacy System - Track allies, enemies, and NAP",
+    "Auction Timers - Track auction events",
+    "Tech Tree - Browse game technology tree",
+    "Wiki - Item and creature information database",
+    "Discord Integration - Link game data with Discord servers",
+    "Multi-language Support - i18n support for multiple languages"
+  ],
+  "publicApiSurface": [
+    "/crafter - Crafting calculator page",
+    "/trades - Trading system page",
+    "/maps - Resource maps page",
+    "/members - Clan member management",
+    "/clanlist - Clan directory",
+    "/diplomacy - Diplomacy management",
+    "/auctions - Auction timers",
+    "/tech - Technology tree browser",
+    "/item/:name - Item wiki page",
+    "/creature/:name - Creature wiki page",
+    "/profile - Discord connection and user profile",
+    "items_min.json - Game items and recipes data",
+    "maps.min.json - Game maps data",
+    "colors.min.json - Color crafting costs",
+    "markers.min.json - Map marker definitions"
+  ]
+}
