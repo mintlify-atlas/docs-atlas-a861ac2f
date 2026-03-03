@@ -1,0 +1,1019 @@
+---
+title: API Reference
+description: Complete reference for the Stiletto backend API endpoints
+icon: code
+---
+
+## Overview
+
+Stiletto uses a REST API backend built with Node.js. The API is available at [stiletto-node-api](https://github.com/dm94/stiletto-node-api) on GitHub.
+
+## Base URL
+
+The API base URL is configured via the `VITE_API_URL` environment variable. All endpoints are relative to this base URL.
+
+```bash
+# .env.example
+VITE_API_URL=https://api.stiletto.deeme.dev
+```
+
+## Authentication
+
+Most API endpoints require authentication using a Bearer token obtained through Discord OAuth2.
+
+### Authorization Header
+
+```typescript
+headers: {
+  Authorization: `Bearer ${token}`
+}
+```
+
+The token is obtained by authenticating with Discord and is stored in the browser's local storage.
+
+### Getting a Token
+
+<ParamField path="POST /users/auth" type="endpoint">
+  Authenticate with Discord and obtain an access token
+  
+  **Request Body**:
+  ```json
+  {
+    "code": "discord_oauth2_code"
+  }
+  ```
+  
+  **Response**:
+  ```json
+  {
+    "discordid": "123456789",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+  ```
+</ParamField>
+
+```typescript
+// From src/functions/requests/users.ts:107-123
+export const authDiscord = async (code: string): Promise<LoginInfo> => {
+  const response = await fetch(`${config.API_URL}/users/auth`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      code: code,
+    }),
+  });
+
+  if (response) {
+    return await response.json();
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+## Users
+
+Endpoints for managing user profiles and authentication.
+
+### Get User Profile
+
+<ParamField path="GET /users" type="endpoint">
+  Get the authenticated user's profile information
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  {
+    "discordid": "123456789",
+    "discordtag": "username#1234",
+    "nickname": "PlayerName",
+    "clanname": "MyAwesomeClan",
+    "leaderid": "987654321"
+  }
+  ```
+</ParamField>
+
+```typescript
+// From src/functions/requests/users.ts:7-20
+export const getUser = async (): Promise<UserInfo> => {
+  const response = await fetch(`${config.API_URL}/users`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${getStoredItem("token")}`,
+    },
+  });
+
+  if (response.ok) {
+    return await response.json();
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+### Update User Nickname
+
+<ParamField path="PUT /users" type="endpoint">
+  Update the authenticated user's in-game nickname
+  
+  **Authentication**: Required
+  
+  **Request Body**:
+  ```json
+  {
+    "dataupdate": "NewNickname"
+  }
+  ```
+  
+  **Response**: `true` on success
+</ParamField>
+
+```typescript
+// From src/functions/requests/users.ts:22-39
+export const addNick = async (newNick: string): Promise<boolean> => {
+  const response = await fetch(`${config.API_URL}/users`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${getStoredItem("token")}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      dataupdate: newNick,
+    }),
+  });
+
+  if (response.ok) {
+    return response.ok;
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+### Delete User Account
+
+<ParamField path="DELETE /users" type="endpoint">
+  Delete the authenticated user's account and all associated data
+  
+  **Authentication**: Required
+  
+  **Response**: `true` on success
+</ParamField>
+
+```typescript
+// From src/functions/requests/users.ts:41-52
+export const deleteUser = async (): Promise<boolean> => {
+  const response = await fetch(`${config.API_URL}/users`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${getStoredItem("token")}` },
+  });
+
+  if (response.ok) {
+    return response.ok;
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+### User Tech Tree
+
+<ParamField path="GET /users/:discordId/tech" type="endpoint">
+  Get a user's learned tech tree items
+  
+  **Authentication**: Required
+  
+  **Query Parameters**:
+  - `tree`: Tech tree type (e.g., "crafting", "combat")
+  
+  **Response**:
+  ```json
+  {
+    "learned": ["item1", "item2", "item3"]
+  }
+  ```
+</ParamField>
+
+<ParamField path="PUT /users/:discordId/tech" type="endpoint">
+  Update a user's learned tech tree items
+  
+  **Authentication**: Required
+  
+  **Query Parameters**:
+  - `tree`: Tech tree type
+  
+  **Request Body**:
+  ```json
+  ["item1", "item2", "item3"]
+  ```
+  
+  **Response**: Updated tech tree info
+</ParamField>
+
+## Clans
+
+Endpoints for clan creation, management, and information.
+
+### Get Clan List
+
+<ParamField path="GET /clans" type="endpoint">
+  Get a list of clans with optional filtering
+  
+  **Authentication**: Not required
+  
+  **Query Parameters**:
+  - `name` (optional): Filter by clan name
+  - `region` (optional): Filter by region
+  
+  **Response**:
+  ```json
+  [
+    {
+      "clanid": 1,
+      "name": "MyAwesomeClan",
+      "discordid": "123456789",
+      "symbol": "🛡️",
+      "region": "NA"
+    }
+  ]
+  ```
+</ParamField>
+
+```typescript
+// From src/functions/requests/clans/index.ts:62-73
+export const getClans = async (
+  requestParams: GetClansRequestParams,
+): Promise<ClanInfo[]> => {
+  const params = objectToURLSearchParams(requestParams);
+
+  const response = await fetch(`${config.API_URL}/clans?${params}`);
+  if (response) {
+    return await response.json();
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+### Get Clan Information
+
+<ParamField path="GET /clans/:clanId" type="endpoint">
+  Get detailed information about a specific clan
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  {
+    "clanid": 1,
+    "name": "MyAwesomeClan",
+    "discordid": "123456789",
+    "symbol": "🛡️",
+    "region": "NA",
+    "description": "A clan for awesome players"
+  }
+  ```
+</ParamField>
+
+### Create Clan
+
+<ParamField path="POST /clans" type="endpoint">
+  Create a new clan
+  
+  **Authentication**: Required
+  
+  **Query Parameters**:
+  - `name`: Clan name (required)
+  - `symbol` (optional): Clan symbol/emoji
+  - `region` (optional): Clan region
+  - `description` (optional): Clan description
+  
+  **Response**: Clan information object
+</ParamField>
+
+```typescript
+// From src/functions/requests/clans/index.ts:75-92
+export const createClan = async (
+  requestParams: CreateClanRequestParams,
+): Promise<Response> => {
+  const params = objectToURLSearchParams(requestParams);
+
+  const response = await fetch(`${config.API_URL}/clans?${params}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getStoredItem("token")}`,
+    },
+  });
+
+  if (response.ok) {
+    return await response.json();
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+### Update Clan
+
+<ParamField path="PUT /clans/:clanId" type="endpoint">
+  Update clan information (leader only)
+  
+  **Authentication**: Required
+  
+  **Query Parameters**:
+  - `name` (optional): New clan name
+  - `symbol` (optional): New clan symbol
+  - `region` (optional): New clan region
+  - `description` (optional): New clan description
+  
+  **Response**:
+  ```json
+  {
+    "message": "Clan updated successfully"
+  }
+  ```
+</ParamField>
+
+### Delete Clan
+
+<ParamField path="DELETE /clans/:clanId" type="endpoint">
+  Delete a clan (leader only)
+  
+  **Authentication**: Required
+  
+  **Response**: `true` on success
+</ParamField>
+
+### Leave Clan
+
+<ParamField path="DELETE /clans" type="endpoint">
+  Leave your current clan
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  {
+    "message": "Left clan successfully"
+  }
+  ```
+</ParamField>
+
+## Clan Members
+
+Endpoints for managing clan membership and permissions.
+
+### Get Clan Members
+
+<ParamField path="GET /clans/:clanId/members" type="endpoint">
+  Get a list of all clan members
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  [
+    {
+      "discordid": "123456789",
+      "discordtag": "username#1234",
+      "nickname": "PlayerName",
+      "isLeader": true,
+      "canEdit": true
+    }
+  ]
+  ```
+</ParamField>
+
+```typescript
+// From src/functions/requests/clans/members.ts:12-25
+export const getMembers = async (clanId: number): Promise<MemberInfo[]> => {
+  const response = await fetch(`${config.API_URL}/clans/${clanId}/members`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${getStoredItem("token")}`,
+    },
+  });
+
+  if (response) {
+    return await response.json();
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+### Update Member
+
+<ParamField path="PUT /clans/:clanId/members/:memberId" type="endpoint">
+  Accept, reject, or kick a clan member
+  
+  **Authentication**: Required
+  
+  **Query Parameters**:
+  - `action`: One of `accept`, `reject`, `kick`
+  
+  **Response**:
+  ```json
+  {
+    "message": "Member updated successfully"
+  }
+  ```
+</ParamField>
+
+### Get Member Permissions
+
+<ParamField path="GET /clans/:clanId/members/:discordId/permissions" type="endpoint">
+  Get a member's permissions
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  {
+    "canEdit": true,
+    "canInvite": false,
+    "canKick": false
+  }
+  ```
+</ParamField>
+
+### Update Member Permissions
+
+<ParamField path="PUT /clans/:clanId/members/:memberId/permissions" type="endpoint">
+  Update a member's permissions (leader only)
+  
+  **Authentication**: Required
+  
+  **Query Parameters**:
+  - `canEdit` (optional): Boolean
+  - `canInvite` (optional): Boolean
+  - `canKick` (optional): Boolean
+  
+  **Response**:
+  ```json
+  {
+    "message": "Permissions updated successfully"
+  }
+  ```
+</ParamField>
+
+## Diplomacy
+
+Endpoints for managing clan relationships.
+
+### Get Relationships
+
+<ParamField path="GET /clans/:clanId/relationships" type="endpoint">
+  Get all diplomatic relationships for a clan
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  [
+    {
+      "relationshipid": 1,
+      "clanid": 1,
+      "otherclanid": 2,
+      "otherclanname": "EnemyClan",
+      "relationshiptype": "enemy"
+    },
+    {
+      "relationshipid": 2,
+      "clanid": 1,
+      "otherclanid": 3,
+      "otherclanname": "AlliedClan",
+      "relationshiptype": "ally"
+    }
+  ]
+  ```
+</ParamField>
+
+```typescript
+// From src/functions/requests/clans/relationships.ts:10-27
+export const getRelationships = async (
+  clanid: number,
+): Promise<RelationshipInfo[]> => {
+  const response = await fetch(
+    `${config.API_URL}/clans/${clanid}/relationships`,
+    {
+      headers: {
+        Authorization: `Bearer ${getStoredItem("token")}`,
+      },
+    },
+  );
+
+  if (response) {
+    return await response.json();
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+### Create Relationship
+
+<ParamField path="POST /clans/:clanId/relationships" type="endpoint">
+  Create a diplomatic relationship with another clan
+  
+  **Authentication**: Required
+  
+  **Query Parameters**:
+  - `otherclanid`: ID of the other clan (required)
+  - `relationshiptype`: Type of relationship - `ally`, `enemy`, or `nap` (required)
+  
+  **Response**:
+  ```json
+  {
+    "message": "Relationship created successfully"
+  }
+  ```
+</ParamField>
+
+### Delete Relationship
+
+<ParamField path="DELETE /clans/:clanId/relationships/:relationshipId" type="endpoint">
+  Remove a diplomatic relationship
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  {
+    "message": "Relationship deleted successfully"
+  }
+  ```
+</ParamField>
+
+## Walkers
+
+Endpoints for managing walker (vehicle) data.
+
+### Get Walkers
+
+<ParamField path="GET /walkers" type="endpoint">
+  Get a list of walkers with optional filtering
+  
+  **Authentication**: Required
+  
+  **Query Parameters**:
+  - `clanid` (optional): Filter by clan ID
+  - `type` (optional): Filter by walker type
+  
+  **Response**:
+  ```json
+  [
+    {
+      "walkerid": "abc123",
+      "name": "Fast Spider",
+      "type": "Spider",
+      "ownerid": "123456789",
+      "clanid": 1,
+      "lastupdate": "2026-03-03T12:00:00Z"
+    }
+  ]
+  ```
+</ParamField>
+
+```typescript
+// From src/functions/requests/walkers.ts:11-27
+export const getWalkers = async (
+  requestParams: GetWalkersRequestParams,
+): Promise<WalkerInfo[]> => {
+  const params = objectToURLSearchParams(requestParams);
+
+  const response = await fetch(`${config.API_URL}/walkers?${params}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${getStoredItem("token")}`,
+    },
+  });
+  if (response) {
+    return await response.json();
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+### Update Walker
+
+<ParamField path="PUT /walkers/:walkerId" type="endpoint">
+  Update walker information
+  
+  **Authentication**: Required
+  
+  **Request Body**:
+  ```json
+  {
+    "name": "New Walker Name",
+    "type": "Spider",
+    "description": "Fast transport walker"
+  }
+  ```
+  
+  **Response**:
+  ```json
+  {
+    "message": "Walker updated successfully"
+  }
+  ```
+</ParamField>
+
+### Delete Walker
+
+<ParamField path="DELETE /walkers/:walkerId" type="endpoint">
+  Delete a walker
+  
+  **Authentication**: Required
+  
+  **Response**: `true` on success
+</ParamField>
+
+## Trading
+
+Endpoints for the trading system.
+
+### Get Trades
+
+<ParamField path="GET /trades" type="endpoint">
+  Get a list of active trade offers
+  
+  **Authentication**: Not required
+  
+  **Query Parameters**:
+  - `item` (optional): Filter by item name
+  - `type` (optional): Filter by trade type (`buy` or `sell`)
+  
+  **Response**:
+  ```json
+  [
+    {
+      "tradeid": 1,
+      "discordid": "123456789",
+      "discordtag": "username#1234",
+      "item": "Iron",
+      "quantity": 1000,
+      "price": "500 flots",
+      "type": "sell",
+      "region": "NA",
+      "timestamp": "2026-03-03T12:00:00Z"
+    }
+  ]
+  ```
+</ParamField>
+
+```typescript
+// From src/functions/requests/trades.ts:11-25
+export const getTrades = async (
+  queryParams: GetTradesQueryParams,
+): Promise<TradeInfo[]> => {
+  const params = objectToURLSearchParams(queryParams);
+
+  const response = await fetch(`${config.API_URL}/trades?${params}`, {
+    method: "GET",
+  });
+
+  if (response) {
+    return await response.json();
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+### Create Trade
+
+<ParamField path="POST /trades" type="endpoint">
+  Create a new trade offer
+  
+  **Authentication**: Required
+  
+  **Request Body**:
+  ```json
+  {
+    "item": "Iron",
+    "quantity": 1000,
+    "price": "500 flots",
+    "type": "sell",
+    "region": "NA"
+  }
+  ```
+  
+  **Response**:
+  ```json
+  {
+    "message": "Trade created successfully"
+  }
+  ```
+</ParamField>
+
+### Delete Trade
+
+<ParamField path="DELETE /trades/:tradeId" type="endpoint">
+  Delete your own trade offer
+  
+  **Authentication**: Required
+  
+  **Response**: `true` on success
+</ParamField>
+
+## Maps
+
+Endpoints for resource maps.
+
+### Get Maps
+
+<ParamField path="GET /maps" type="endpoint">
+  Get a list of available maps
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  [
+    {
+      "mapid": 1,
+      "name": "Resource Map - Alpha Tile",
+      "ownerid": "123456789",
+      "clanid": 1,
+      "isPrivate": true,
+      "hasPassword": true
+    }
+  ]
+  ```
+</ParamField>
+
+### Create Map
+
+<ParamField path="POST /maps" type="endpoint">
+  Create a new resource map
+  
+  **Authentication**: Optional (required for private maps)
+  
+  **Query Parameters**:
+  - `name`: Map name (required)
+  - `password` (optional): Password for private map
+  
+  **Response**:
+  ```json
+  {
+    "mapid": 1,
+    "password": "generated-password"
+  }
+  ```
+</ParamField>
+
+### Get Map
+
+<ParamField path="GET /maps/:mapId" type="endpoint">
+  Get a specific map with markers
+  
+  **Authentication**: Not required
+  
+  **Query Parameters**:
+  - `mappass` (optional): Password for private maps
+  
+  **Response**:
+  ```json
+  {
+    "mapid": 1,
+    "name": "Resource Map",
+    "markers": [
+      {
+        "x": 100,
+        "y": 200,
+        "type": "iron",
+        "description": "Large iron deposit"
+      }
+    ]
+  }
+  ```
+</ParamField>
+
+### Update Map
+
+<ParamField path="PUT /maps/:mapId" type="endpoint">
+  Update map information and markers
+  
+  **Authentication**: Optional (required for owned maps)
+  
+  **Request Body**:
+  ```json
+  {
+    "name": "Updated Map Name",
+    "markers": [...],
+    "mappass": "password"
+  }
+  ```
+  
+  **Response**:
+  ```json
+  {
+    "message": "Map updated successfully"
+  }
+  ```
+</ParamField>
+
+### Delete Map
+
+<ParamField path="DELETE /maps/:mapId" type="endpoint">
+  Delete a map
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  {
+    "message": "Map deleted successfully"
+  }
+  ```
+</ParamField>
+
+### Get Map Info
+
+<ParamField path="GET /maps/:mapId/mapinfo" type="endpoint">
+  Get map metadata without markers
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  {
+    "mapid": 1,
+    "name": "Resource Map",
+    "ownerid": "123456789",
+    "clanid": 1,
+    "isPrivate": true
+  }
+  ```
+</ParamField>
+
+## Clusters
+
+Endpoints for game cluster information.
+
+### Get Clusters
+
+<ParamField path="GET /clusters" type="endpoint">
+  Get a list of available game clusters/servers
+  
+  **Authentication**: Not required
+  
+  **Response**:
+  ```json
+  [
+    {
+      "clusterid": 1,
+      "name": "NA East",
+      "region": "NA",
+      "isActive": true
+    }
+  ]
+  ```
+</ParamField>
+
+```typescript
+// From src/functions/requests/clusters.ts:4-14
+export const getClusters = async (): Promise<ClusterInfo[]> => {
+  const response = await fetch(`${config.API_URL}/clusters`, {
+    method: "GET",
+  });
+
+  if (response) {
+    return await response.json();
+  }
+
+  throw new Error("errors.apiConnection");
+};
+```
+
+## Discord Bot
+
+Endpoints for Discord bot integration.
+
+### Get Bot Configuration
+
+<ParamField path="GET /clans/:clanId/discordbot" type="endpoint">
+  Get Discord bot configuration for a clan
+  
+  **Authentication**: Required
+  
+  **Response**:
+  ```json
+  {
+    "guildid": "123456789",
+    "discordid": "987654321"
+  }
+  ```
+</ParamField>
+
+### Update Bot Configuration
+
+<ParamField path="PUT /clans/:clanId/discordbot" type="endpoint">
+  Update Discord bot configuration (leader only)
+  
+  **Authentication**: Required
+  
+  **Query Parameters**:
+  - `guildid` (optional): Discord server ID
+  - `discordid` (optional): Bot Discord user ID
+  
+  **Response**:
+  ```json
+  {
+    "message": "Bot configuration updated successfully"
+  }
+  ```
+</ParamField>
+
+## Environment Variables
+
+The following environment variables are required to configure the frontend:
+
+<ParamField path="VITE_PUBLIC_URL" type="string">
+  The public URL of the Stiletto web application
+  
+  **Example**: `https://stiletto.deeme.dev`
+</ParamField>
+
+<ParamField path="VITE_API_URL" type="string">
+  The base URL for the Stiletto API
+  
+  **Example**: `https://api.stiletto.deeme.dev`
+</ParamField>
+
+<ParamField path="VITE_RESOURCES_URL" type="string">
+  URL for game resources (icons, maps, etc.)
+  
+  **Example**: `https://resources.stiletto.deeme.dev`
+</ParamField>
+
+<ParamField path="VITE_DISCORD_CLIENT_ID" type="string">
+  Discord OAuth2 application client ID
+  
+  **Example**: `123456789012345678`
+  
+  Obtain from [Discord Developer Portal](https://discord.com/developers/applications)
+</ParamField>
+
+<ParamField path="VITE_PLAUSIBLE_URL" type="string">
+  Plausible Analytics URL (optional)
+  
+  **Example**: `https://plausible.io`
+</ParamField>
+
+## Error Handling
+
+All API endpoints follow a consistent error handling pattern:
+
+### Success Response
+
+When a request succeeds, the API returns:
+- HTTP status code `200` (OK) or `204` (No Content)
+- JSON response with the requested data or a success message
+
+### Error Response
+
+When a request fails, the API returns:
+- Appropriate HTTP status code (400, 401, 403, 404, 500, etc.)
+- The frontend throws an error with message `"errors.apiConnection"`
+
+```typescript
+if (response.ok) {
+  return await response.json();
+}
+
+throw new Error("errors.apiConnection");
+```
+
+### Common Error Codes
+
+- `400 Bad Request`: Invalid request parameters
+- `401 Unauthorized`: Missing or invalid authentication token
+- `403 Forbidden`: Insufficient permissions
+- `404 Not Found`: Resource not found
+- `500 Internal Server Error`: Server-side error
+
+## Rate Limiting
+
+The API may implement rate limiting to prevent abuse. Check the API repository for current rate limiting policies.
+
+## CORS
+
+The API supports Cross-Origin Resource Sharing (CORS) to allow requests from the Stiletto web application domain.
+
+## Backend Repository
+
+For more information about the API implementation, deployment, and contribution:
+
+- **Current API**: [stiletto-node-api](https://github.com/dm94/stiletto-node-api)
+- **Legacy API**: [Stiletto-PHP-API](https://github.com/dm94/Stiletto-PHP-API) (deprecated)
+
+## Related Documentation
+
+- [Discord Integration](/integrations/discord) - Discord authentication and bot setup
+- [Environment Variables](/resources/environment-variables) - Complete configuration guide

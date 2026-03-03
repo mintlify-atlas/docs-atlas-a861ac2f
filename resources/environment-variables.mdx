@@ -1,0 +1,210 @@
+---
+title: Environment Variables
+description: Configuration options for Stiletto using environment variables
+---
+
+Stiletto uses environment variables to configure various aspects of the application. These variables should be defined in a `.env` file in the root of your project.
+
+## Setup
+
+Copy the `.env.example` file to `.env` and update the values according to your environment:
+
+```bash
+cp .env.example .env
+```
+
+## Variables Reference
+
+### VITE_PUBLIC_URL
+
+<ParamField path="VITE_PUBLIC_URL" type="string" required>
+  The public URL where your Stiletto instance is hosted.
+  
+  **Example**: `https://stiletto.deeme.dev`
+  
+  This is used for:
+  - Generating absolute URLs
+  - Social media meta tags
+  - API callbacks and redirects
+</ParamField>
+
+```bash
+VITE_PUBLIC_URL=https://stiletto.deeme.dev
+```
+
+### VITE_RESOURCES_URL
+
+<ParamField path="VITE_RESOURCES_URL" type="string" required>
+  The URL of the API endpoint that serves static resources including icons, images, and map tiles.
+  
+  This endpoint should provide:
+  - Item icons
+  - Walker images
+  - Map tiles generated using gdal2tiles-leaflet
+  - Other game assets
+</ParamField>
+
+```bash
+VITE_RESOURCES_URL=https://api.example.com/resources
+```
+
+### VITE_API_URL
+
+<ParamField path="VITE_API_URL" type="string" required>
+  The base URL of the Stiletto API server.
+  
+  The API handles:
+  - Clan management
+  - Trading system
+  - Discord integration
+  - Walker tracking
+  - User authentication
+  - Diplomacy and alliance systems
+  
+  API repository: [stiletto-node-api](https://github.com/dm94/stiletto-node-api)
+</ParamField>
+
+```bash
+VITE_API_URL=https://api.stiletto.deeme.dev
+```
+
+### VITE_DISCORD_CLIENT_ID
+
+<ParamField path="VITE_DISCORD_CLIENT_ID" type="string" required>
+  Your Discord application's client ID for OAuth integration.
+  
+  Used for:
+  - Discord OAuth login
+  - Linking clans to Discord servers
+  - Discord bot integration
+  
+  To get a Discord client ID:
+  1. Go to the [Discord Developer Portal](https://discord.com/developers/applications)
+  2. Create a new application or select an existing one
+  3. Copy the "Application ID" from the General Information page
+</ParamField>
+
+```bash
+VITE_DISCORD_CLIENT_ID=your_discord_client_id_here
+```
+
+### VITE_PLAUSIBLE_URL
+
+<ParamField path="VITE_PLAUSIBLE_URL" type="string" optional>
+  The URL for Plausible Analytics integration (privacy-friendly analytics).
+  
+  If you're using Plausible for analytics, provide your instance URL here. Leave empty if not using analytics.
+  
+  **Example**: `https://plausible.io` or your self-hosted instance
+</ParamField>
+
+```bash
+VITE_PLAUSIBLE_URL=https://plausible.io
+```
+
+### VITE_VERSION
+
+<ParamField path="VITE_VERSION" type="string" default="$npm_package_version">
+  The current version of the application.
+  
+  This is automatically populated from `package.json` during build. You typically don't need to set this manually.
+  
+  Current version: **5.45.0**
+</ParamField>
+
+```bash
+VITE_VERSION=$npm_package_version
+```
+
+## Example Configuration
+
+Here's a complete example `.env` file:
+
+```bash .env
+VITE_PUBLIC_URL=https://stiletto.deeme.dev
+VITE_RESOURCES_URL=https://api.stiletto.deeme.dev/resources
+VITE_API_URL=https://api.stiletto.deeme.dev
+VITE_DISCORD_CLIENT_ID=123456789012345678
+VITE_PLAUSIBLE_URL=https://plausible.io
+VITE_VERSION=$npm_package_version
+```
+
+## Development vs Production
+
+<AccordionGroup>
+  <Accordion title="Development Environment">
+    For local development, you can point to localhost or development servers:
+    
+    ```bash
+    VITE_PUBLIC_URL=http://localhost:5173
+    VITE_RESOURCES_URL=http://localhost:3001/resources
+    VITE_API_URL=http://localhost:3001
+    VITE_DISCORD_CLIENT_ID=your_dev_discord_client_id
+    VITE_PLAUSIBLE_URL=
+    VITE_VERSION=$npm_package_version
+    ```
+  </Accordion>
+  
+  <Accordion title="Production Environment">
+    For production, use your actual domain and API endpoints:
+    
+    ```bash
+    VITE_PUBLIC_URL=https://stiletto.deeme.dev
+    VITE_RESOURCES_URL=https://api.stiletto.deeme.dev/resources
+    VITE_API_URL=https://api.stiletto.deeme.dev
+    VITE_DISCORD_CLIENT_ID=your_prod_discord_client_id
+    VITE_PLAUSIBLE_URL=https://plausible.io
+    VITE_VERSION=$npm_package_version
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Never commit your `.env` file to version control. The `.env.example` file should contain placeholder values only.
+</Warning>
+
+## Using Environment Variables
+
+In your code, access these variables using Vite's import.meta.env:
+
+```typescript
+const apiUrl = import.meta.env.VITE_API_URL;
+const discordClientId = import.meta.env.VITE_DISCORD_CLIENT_ID;
+```
+
+<Note>
+  All environment variables in Vite must be prefixed with `VITE_` to be exposed to your application code.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Variables not loading">
+    - Ensure your `.env` file is in the project root
+    - Restart your development server after changing `.env`
+    - Check that variable names are prefixed with `VITE_`
+  </Accordion>
+  
+  <Accordion title="Discord integration not working">
+    - Verify your Discord Client ID is correct
+    - Check that your redirect URIs are configured in the Discord Developer Portal
+    - Ensure the client ID matches your environment (dev vs production)
+  </Accordion>
+  
+  <Accordion title="API connection issues">
+    - Verify the API URL is accessible
+    - Check for CORS configuration on the API server
+    - Ensure the API is running and healthy
+  </Accordion>
+</AccordionGroup>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Contributing Guide" icon="code-pull-request" href="/resources/contributing">
+    Learn how to set up your development environment
+  </Card>
+  <Card title="API Documentation" icon="api" href="https://github.com/dm94/stiletto-node-api">
+    Explore the Stiletto Node API repository
+  </Card>
+</CardGroup>

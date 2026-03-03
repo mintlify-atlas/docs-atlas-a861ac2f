@@ -1,80 +1,368 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quickstart Guide"
+description: "Get started with Stiletto in minutes - connect your Discord account and start using powerful Last Oasis utilities"
 ---
 
-## Get started in three steps
+## Welcome to Stiletto
 
-Get your documentation site running locally and make your first customization.
+This guide will help you get started with Stiletto and access all available features. Most features work without an account, but connecting your Discord unlocks the full potential of clan management and personalized features.
 
-### Step 1: Set up your local environment
+<Tip>
+  **No account needed to start!** You can immediately use the crafting calculator, item wiki, and public resource maps without logging in.
+</Tip>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+## Quick Access Features
+
+These features are available immediately without any setup:
+
+<Steps>
+  <Step title="Use the Crafting Calculator">
+    Navigate to the **Crafting Calculator** from the home page or menu.
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    1. Search for any craftable item in the search box
+    2. Click on an item to add it to your crafting list
+    3. Adjust quantities as needed
+    4. View the complete material breakdown with nested ingredients
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+    ```tsx
+    // From Crafter.tsx:84-91 - Search functionality
+    const handleInputChangeSearchItem = useCallback(
+      (event: React.ChangeEvent<HTMLInputElement>): void => {
+        if (event) {
+          const newSearchText = event.currentTarget.value;
+          setSearchText(newSearchText);
+        }
+      },
+      [],
+    );
+    ```
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    <Info>
+      The calculator shows material costs for different quality levels and allows you to share recipes via URL.
+    </Info>
+  </Step>
+  
+  <Step title="Browse the Item Wiki">
+    Access comprehensive item information:
+    
+    - Search for any item by name
+    - View crafting recipes and requirements
+    - See learning costs and station requirements
+    - Check material costs for different rarities
+    
+    Navigate to `/item` or use the wiki search from the menu.
+  </Step>
+  
+  <Step title="Explore Tech Trees">
+    View all technology trees and plan your progression:
+    
+    - Browse different tech tree categories
+    - See learning requirements and costs
+    - Plan your character development
+    
+    Access via `/tech` route from the menu.
+  </Step>
+</Steps>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## Connecting Your Discord Account
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+To unlock clan management, resource maps, trading, and diplomacy features, connect your Discord account:
 
-### Step 3: Go live
+<Steps>
+  <Step title="Navigate to Profile">
+    Click the **Profile** link in the navigation menu or go directly to `/profile`.
+    
+    You'll see the Discord login screen:
+    
+    ```tsx
+    // From DiscordConnection.tsx:82-87 - Discord login button
+    <a
+      href={discordLoginUrl}
+      className="w-full inline-flex justify-center items-center p-4 bg-blue-600 text-white rounded-lg"
+    >
+      <FaDiscord className="mr-2" />
+      {t("auth.loginWithDiscord")}
+    </a>
+    ```
+  </Step>
+  
+  <Step title="Authorize with Discord">
+    1. Click the **Login with Discord** button
+    2. You'll be redirected to Discord's authorization page
+    3. Review the permissions and click **Authorize**
+    4. You'll be redirected back to Stiletto
+    
+    <Note>
+      Stiletto uses Discord OAuth for secure authentication. Your Discord credentials are never stored by Stiletto.
+    </Note>
+  </Step>
+  
+  <Step title="Complete Your Profile">
+    After logging in, set up your profile:
+    
+    1. **Add your in-game name** - This helps clan members identify you
+    2. **Select your language** - Stiletto supports multiple languages
+    3. **Join or create a clan** - Access clan management features
+    
+    ```tsx
+    // From PrivateProfile.tsx:67-79 - Adding in-game nickname
+    const handleAddNickInGame = async (
+      event: React.FormEvent<HTMLFormElement>,
+    ) => {
+      event.preventDefault();
+      try {
+        await addNick(nameInGameInput);
+        clearStorageData();
+        
+        const user = await getUser();
+        setUserData(user);
+      } catch {
+        setError(t("errors.apiConnection"));
+      }
+    };
+    ```
+  </Step>
+</Steps>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+## Joining or Creating a Clan
 
-## Next steps
+Once authenticated, you can participate in clan features:
 
-Now that you have your docs running, explore these key features:
+<Steps>
+  <Step title="Join an Existing Clan">
+    From your profile page:
+    
+    1. Click **Join Clan**
+    2. Browse the clan list at `/clanlist`
+    3. Find your clan and request to join
+    4. Wait for clan leader approval
+    
+    <Tip>
+      Clan leaders can manage join requests and member permissions from the clan management page.
+    </Tip>
+  </Step>
+  
+  <Step title="Create a New Clan">
+    Start your own clan:
+    
+    1. Click **Create Clan** from your profile
+    2. Enter your clan name (max 20 characters)
+    3. Choose a clan flag color
+    4. Select a clan symbol (C1-C30 available)
+    5. Optionally link to a Discord server
+    
+    ```tsx
+    // From Diplomacy.tsx:99-112 - Creating relationships uses similar pattern
+    try {
+      await createRelationship(clanId, {
+        nameotherclan: nameOtherClanInput,
+        clanflag: clanFlagInput,
+        typed: typedInput,
+        symbol: clanFlagSymbolInput,
+      });
+      
+      const updatedRelationships = await fetchRelationships(clanId);
+      setListOfRelations(updatedRelationships);
+    } catch {
+      setError("common.tryAgainLater");
+    }
+    ```
+    
+    <Info>
+      As clan leader, you have full control over members, permissions, diplomacy, and resource maps.
+    </Info>
+  </Step>
+</Steps>
+
+## Using Key Features
+
+### Resource Maps
+
+Create and share interactive maps with your clan:
+
+<Steps>
+  <Step title="Access Maps">
+    Navigate to **Resource Maps** from the menu or your profile (requires Discord login).
+  </Step>
+  
+  <Step title="Create a Map">
+    1. Select a map type from available game maps
+    2. Enter a descriptive name
+    3. Set the map date/time for coordination
+    4. Click **Create Map**
+    
+    ```tsx
+    // From ClanMaps.tsx:76-95 - Map creation
+    const handleCreateMap = useCallback(
+      async (
+        mapNameInput: string,
+        mapDateInput: string,
+        mapSelectInput: string,
+      ) => {
+        try {
+          await addMap({
+            mapname: mapNameInput,
+            mapdate: mapDateInput,
+            maptype: mapSelectInput,
+          });
+          
+          fetchMaps();
+        } catch {
+          setError("errors.apiConnection");
+        }
+      },
+      [fetchMaps],
+    );
+    ```
+  </Step>
+  
+  <Step title="Add Markers">
+    - Click on the map to add markers
+    - Choose marker types (resources, bases, etc.)
+    - Add descriptions and notes
+    - Share the map URL with clan members
+  </Step>
+</Steps>
+
+### Trading System
+
+Post and browse resource trades:
+
+<Steps>
+  <Step title="Browse Trades">
+    Go to `/trades` to see all active trades:
+    
+    - Filter by resource type, trade type, or region
+    - View quantity, quality, and price per unit
+    - Contact traders through Discord
+  </Step>
+  
+  <Step title="Post a Trade">
+    With Discord connected:
+    
+    1. Select trade type (Supply or Demand)
+    2. Choose the resource from the searchable list
+    3. Select region (EU, US, Asia, etc.)
+    4. Enter quantity and quality level
+    5. Set price per unit
+    6. Click **Publish**
+    
+    ```tsx
+    // From TradeSystem.tsx:104-129 - Trade creation
+    const handleCreateTrade = useCallback(
+      async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        
+        try {
+          await createTrade({
+            resource: resourceTypeInput,
+            type: tradeTypeInput as TradeType,
+            amount: amountInput,
+            region: regionInput,
+            quality: qualityInput,
+            price: priceInput,
+          });
+          
+          await updateTrades();
+        } catch {
+          setError("common.tryAgainLater");
+        }
+      },
+      [resourceTypeInput, tradeTypeInput, amountInput, regionInput, qualityInput, priceInput, updateTrades],
+    );
+    ```
+  </Step>
+</Steps>
+
+### Clan Diplomacy
+
+Manage your clan's relationships (requires clan membership with diplomacy permissions):
+
+<Steps>
+  <Step title="Access Diplomacy">
+    Navigate to `/diplomacy` from the menu or your profile.
+  </Step>
+  
+  <Step title="Add Relationships">
+    1. Select relationship type:
+       - **NAP/Settler** - Non-aggression pact
+       - **Ally** - Friendly clan
+       - **War** - Hostile clan
+    2. Enter the clan name
+    3. Choose clan flag color
+    4. Select clan symbol
+    5. Click **Create Relationship**
+    
+    <Info>
+      Diplomacy is organized into three categories visible to all clan members: Allies (green), NAP (yellow), and Enemies (red).
+    </Info>
+  </Step>
+</Steps>
+
+### Auction Timers
+
+Track time-sensitive events:
+
+<Steps>
+  <Step title="Open Timers">
+    Navigate to `/auctions` to access the timer system.
+  </Step>
+  
+  <Step title="Configure Timers">
+    - Add or remove timers as needed
+    - Toggle sound alerts on/off
+    - Set countdown durations
+    - Use multiple simultaneous timers
+    
+    ```tsx
+    // From AuctionTimers.tsx:18-26 - Rendering multiple timers
+    const renderTimers = useCallback(() => {
+      const timerElements = [];
+      for (let i = 0; i < timers; i++) {
+        timerElements.push(
+          <Timer key={i} onPlay={playAlarm} value={playSound} />,
+        );
+      }
+      return <div className="w-full">{timerElements}</div>;
+    }, [timers, playAlarm, playSound]);
+    ```
+  </Step>
+</Steps>
+
+## Next Steps
+
+Now that you're set up, explore more features:
 
 <CardGroup cols={2}>
+  <Card title="Crafting Calculator" icon="calculator" href="/features/crafting-calculator">
+    Master complex crafting recipes and material planning
+  </Card>
+  
+  <Card title="Clan Management" icon="users" href="/features/clan-management">
+    Learn about member permissions and walker tracking
+  </Card>
+  
+  <Card title="Discord Integration" icon="discord" href="/integrations/discord">
+    Set up Discord bot for walker data collection
+  </Card>
+  
+  <Card title="Game Data" icon="database" href="/game-data/json-files">
+    Access JSON data files for your own projects
+  </Card>
+</CardGroup>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+## Getting Help
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+<CardGroup cols={2}>
+  <Card title="Join Discord Community" icon="discord" href="https://discord.gg/FcecRtZ">
+    Get support and connect with other players
+  </Card>
+  
+  <Card title="Report Issues" icon="github" href="https://github.com/dm94/stiletto-web/issues">
+    Found a bug? Report it on GitHub
+  </Card>
 </CardGroup>
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  **Multi-language Support** - Stiletto is available in multiple languages thanks to community translations via Crowdin.
 </Note>
